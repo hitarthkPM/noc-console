@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* A NOC wall: dark, quiet, and colour only for state — red down, amber degraded or at risk,
+   green on air, teal for anything the operator can act on. IBM Plex throughout. */
+@theme {
+  --color-page: #0a1016;
+  --color-panel: #111a22;
+  --color-raised: #17232e;
+  --color-band: #1b2b38;
+  --color-line: #22313f;
+  --color-ink: #e4ebf1;
+  --color-muted: #8a9aa9;
+  --color-faint: #5c6d7e;
+  --color-act: #2dd4bf;
+  --color-ok: #34d399;
+  --color-ok-soft: #0f2a22;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #2d2410;
+  --color-down: #f87171;
+  --color-down-soft: #2f1517;
+  --font-sans: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.arrive { animation: arrive 0.4s ease-out; }
+
+/* Grid tables: a banded header and striped rows, no rules between them. */
+.grid-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.grid-table thead th {
+  background: var(--color-band); color: var(--color-muted); text-align: left; font-weight: 600;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 16px;
+}
+.grid-table tbody tr:nth-child(even) td { background: rgba(23, 35, 46, 0.55); }
+.grid-table tbody td { padding: 9px 16px; vertical-align: top; }
+.grid-table tbody tr:hover td { background: var(--color-raised); }

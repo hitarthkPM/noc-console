@@ -1,0 +1,20 @@
+# The NOC system's own database — the network map, incident history and the alarm board.
+# Meridian connects to it like any company database (Create → Connections → PostgreSQL) and is
+# allowed `sites` and `incidents` only. The password comes from .env (never committed).
+services:
+  noc-db:
+    image: postgres:16
+    container_name: noc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: noc
+      POSTGRES_USER: noc
+      POSTGRES_PASSWORD: ${NOC_DB_PASSWORD:?set NOC_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5450:5432"
+    volumes:
+      - noc-db:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+volumes:
+  noc-db:
