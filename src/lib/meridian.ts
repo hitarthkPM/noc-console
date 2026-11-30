@@ -1,10 +1,15 @@
 import "server-only";
 
+import { importPKCS8, SignJWT } from "jose";
+
 import type { Run } from "@/lib/types";
 
 /**
- * The ONLY code that talks to Meridian, and only to run its fault agent — on this app's own key
- * (`MERIDIAN_KEY`, from the agent's Invoke page), so every run reads "NOC console" in Meridian.
+ * The ONLY code that talks to Meridian, and only to run its fault agent — as this app's own calling
+ * system, so every run reads "NOC console" in Meridian. ⚠️ Since 21 Nov 2026 a system proves itself
+ * with a KEY PAIR (the `usk_` key is gone): every call carries a short token signed with this app's
+ * PRIVATE key (`MERIDIAN_PRIVATE_KEY`); Meridian holds only the public half, added under the agent's
+ * Invoke → Callers → Add a system, which also gives the Client ID (`MERIDIAN_CLIENT_ID`).
  * The network map and incident history are this app's own database, which Meridian reads itself.
  */
 
@@ -20,12 +25,33 @@ function setting(name: string): string {
   return value;
 }
 
+const base = () => setting("MERIDIAN_URL").replace(/\/+$/, "");
+
+let privateKey: Promise<CryptoKey> | null = null;
+
+/**
+ * This app's token for ONE call, as Meridian's Invoke page → Sign a token shows: `iss` = `sub` = the
+ * Client ID, `aud` = the console's own address (its `MERIDIAN_URL`), `iat` and `exp` from one clock
+ * reading — Meridian refuses a token that lives longer than 300 s. ES256, the key Meridian's
+ * "Generate a key pair" makes. The PEM may be pasted with real line breaks or `\n`.
+ */
+async function systemToken(): Promise<string> {
+  privateKey ??= importPKCS8(setting("MERIDIAN_PRIVATE_KEY").replace(/\\n/g, "\n"), "ES256");
+  const id = setting("MERIDIAN_CLIENT_ID");
+  const now = Math.floor(Date.now() / 1000);
+  return new SignJWT({})
+    .setProtectedHeader({ alg: "ES256" })
+    .setIssuer(id).setSubject(id).setAudience(base())
+    .setIssuedAt(now).setExpirationTime(now + 300)
+    .sign(await privateKey);
+}
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${setting("MERIDIAN_URL").replace(/\/+$/, "")}${path}`, {
+    response = await fetch(`${base()}${path}`, {
       method, cache: "no-store",
-      headers: { authorization: `Bearer ${setting("MERIDIAN_KEY")}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${await systemToken()}`, "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

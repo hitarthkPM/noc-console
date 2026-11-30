@@ -23,23 +23,34 @@ runbook uploaded to Meridian's Knowledge.
 ## Run it locally
 
 ```bash
-cp .env.example .env.local          # then fill MERIDIAN_KEY and NOC_DATABASE_URL
+cp .env.example .env.local          # then fill MERIDIAN_PRIVATE_KEY and NOC_DATABASE_URL
 echo "NOC_DB_PASSWORD=$(openssl rand -hex 18)" > .env   # the local Postgres' password
 docker compose up -d                # Postgres on :5450, created from db/
 npm install
 npm run dev                         # http://localhost:3006
 ```
 
+The key pair — its public half goes on Network Fault Resolution's Invoke → Add a system → "NOC console"
+(Client ID `noc-console`):
+
+```bash
+openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt > private.pem
+openssl pkey -in private.pem -pubout      # the PUBLIC key — paste it in Meridian
+```
+Put the private key in `MERIDIAN_PRIVATE_KEY` (its line breaks as they are, or as `\n`) and delete
+the file. Or press **Generate a key pair** in Meridian's Add a system and use the file it downloads.
+
 ## Deploy (Vercel)
 
-Import this repo into Vercel (framework auto-detected), set the four variables in `.env.example` —
+Import this repo into Vercel (framework auto-detected), set the five variables in `.env.example` —
 both Meridian URLs to the console's public https address, `NOC_DATABASE_URL` to a hosted Postgres
-that the Meridian installation can reach as well — and deploy. Agent runs can take minutes, so the
+that the Meridian installation can reach as well — and deploy — with a key pair of its own for that installation, never the laptop's. Agent runs can take minutes, so the
 simulate route is allowed 300 s (`maxDuration`).
 
 ## How it talks to Meridian
 
-Only `src/lib/meridian.ts`, from the server, on this app's own key.
+Only `src/lib/meridian.ts`, from the server, as this app's own calling system: every call carries a
+5-minute token signed with its private key.
 
 | Call | Meridian route |
 |---|---|
